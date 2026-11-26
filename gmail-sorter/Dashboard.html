@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почтовый Сортировщик</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#ffffff; --ink:#24201c; --muted:#7a716a; --line:#ebe5dd;
+    --important:#e5482f; --important-soft:#fde8e3;
+    --useful:#16a766;    --useful-soft:#e2f5ea;
+    --news:#3f7be0;      --news-soft:#e4edfc;
+    --promo:#f0961f;     --promo-soft:#fdf0dc;
+    --junk:#8a8f98;      --junk-soft:#eceef1;
+    --shadow:0 1px 2px rgba(40,30,20,.06),0 6px 20px rgba(40,30,20,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#17151a; --card:#221f26; --ink:#f1ece6; --muted:#a39a92; --line:#332f38;
+      --important-soft:#3a2320; --useful-soft:#1b3326; --news-soft:#1d2a40;
+      --promo-soft:#3a2c17; --junk-soft:#2b2d31;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+  h1{margin:0;font-size:26px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;margin-top:2px}
+  .btn{border:0;border-radius:999px;padding:10px 18px;font:600 14px/1 inherit;cursor:pointer;
+    background:var(--ink);color:var(--bg);transition:transform .1s,opacity .2s}
+  .btn:hover{transform:translateY(-1px)} .btn:disabled{opacity:.5;cursor:wait}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .safe{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;
+    padding:12px 16px;box-shadow:var(--shadow);margin-bottom:20px;font-size:14px}
+  .safe b{white-space:nowrap}
+
+  .ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:22px}
+  .rung{background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--shadow);text-align:center;
+    cursor:pointer;border-top:4px solid var(--c);transition:transform .15s}
+  .rung:hover{transform:translateY(-2px)}
+  .rung .e{font-size:30px} .rung .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .rung .t{font-size:12px;color:var(--muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+  .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .top{background:var(--soft);padding:18px 18px 14px;display:flex;gap:14px;align-items:flex-start;position:relative}
+  .hero{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:44px;
+    background:var(--card);box-shadow:0 0 0 4px var(--c) inset, var(--shadow);animation:bob 3.2s ease-in-out infinite}
+  .card:nth-child(2) .hero{animation-delay:-.6s} .card:nth-child(3) .hero{animation-delay:-1.2s}
+  .card:nth-child(4) .hero{animation-delay:-1.8s} .card:nth-child(5) .hero{animation-delay:-2.4s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+  @media (prefers-reduced-motion: reduce){.hero{animation:none}}
+  .who{min-width:0}
+  .level{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+  .name{font-size:18px;font-weight:700;margin:1px 0 6px}
+  .bubble{position:relative;background:var(--card);border-radius:12px;padding:8px 11px;font-size:13px;color:var(--ink)}
+  .bubble::before{content:"";position:absolute;left:-6px;top:12px;border:6px solid transparent;border-left:0;border-right-color:var(--card)}
+  .stats{display:flex;gap:18px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .stats b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+  ul{list-style:none;margin:0;padding:4px 0;flex:1}
+  li{padding:9px 18px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;border-bottom:1px solid var(--line)}
+  li:last-child{border-bottom:0}
+  li a{color:inherit;text-decoration:none;min-width:0}
+  li a:hover .subj{text-decoration:underline}
+  .from{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .subj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .unread .subj{font-weight:700}
+  .unread .subj::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
+  .date{font-size:12px;color:var(--muted);text-align:right}
+  select{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:2px 4px;max-width:120px}
+  .empty{padding:22px 18px;color:var(--muted);text-align:center;font-size:14px}
+  .actions{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .actions a,.actions button{font-size:13px;padding:8px 14px}
+  .actions a{text-decoration:none;display:inline-block}
+  .main{background:var(--c);color:#fff}
+
+  h2{font-size:18px;margin:34px 0 10px}
+  .log{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .log div{display:grid;grid-template-columns:34px 1fr minmax(0,240px);gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;align-items:center}
+  .log div:last-child{border-bottom:0}
+  .log .r{color:var(--muted);text-align:right}
+  .log .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);
+    padding:11px 18px;border-radius:12px;font-size:14px;transition:transform .25s,opacity .25s;z-index:9;max-width:calc(100% - 32px);opacity:0;visibility:hidden}
+  .toast.on{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+  .demo{background:#fff4c2;color:#5c4a00;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+  @media (max-width:700px){
+    .ladder{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    .rung{padding:8px 4px} .rung .e{font-size:22px} .rung .n{font-size:16px} .rung .t{display:none}
+    .grid{grid-template-columns:1fr}
+    .log div{grid-template-columns:28px 1fr} .log .r{grid-column:2;text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="demo"></div>
+  <header>
+    <div>
+      <h1>📮 Почтовый Сортировщик</h1>
+      <div class="sub" id="sub">Загружаю почту…</div>
+    </div>
+    <button class="btn" id="sortBtn" onclick="sortNow()">✨ Разложить сейчас</button>
+  </header>
+
+  <div class="safe">🛡️ <span><b>Ничего не удаляется.</b> Персонажи только раскладывают письма по ярлыкам.
+    Если письмо попало не туда — переложите его, и сортировщик запомнит отправителя.</span></div>
+
+  <div class="ladder" id="ladder"></div>
+  <div class="grid" id="grid"></div>
+
+  <h2>🔍 Почему письма разложены именно так</h2>
+  <div class="log" id="log"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS = {important:'important', useful:'useful', news:'news', promo:'promo', junk:'junk'};
+const LEVELS = {important:'Уровень 1 · главное', useful:'Уровень 2 · пригодится', news:'Уровень 3 · почитать потом',
+                promo:'Уровень 4 · не срочно', junk:'Уровень 5 · на выброс'};
+const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+let DATA = null;
+
+function call(fn, ...args){
+  return new Promise((res, rej) => {
+    if (!HAS_GAS) return res(DEMO_API[fn] ? DEMO_API[fn](...args) : null);
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+  });
+}
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3200); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(ms){ const d = new Date(ms), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'});
+  return d.toLocaleDateString('ru', {day:'numeric', month:'short'}); }
+function plural(n, a, b, c){ n = Math.abs(n) % 100; const n1 = n % 10;
+  return (n > 10 && n < 20) ? c : n1 > 1 && n1 < 5 ? b : n1 === 1 ? a : c; }
+function vars(key){ return `--c:var(--${COLORS[key]});--soft:var(--${COLORS[key]}-soft)`; }
+
+function render(d){
+  DATA = d;
+  const ago = d.lastRun ? Math.round((Date.now() - d.lastRun) / 60000) : null;
+  document.getElementById('sub').textContent =
+    `${d.email} · ` + (ago === null ? 'ещё не запускался' : `последняя сортировка ${ago < 1 ? 'только что' : ago + ' мин назад'}`) +
+    (d.autoSort ? ' · автосортировка включена' : ' · автосортировка выключена') +
+    (d.inboxUnsorted ? ` · ждут сортировки: ${d.inboxUnsorted > 100 ? '100+' : d.inboxUnsorted}` : '');
+
+  document.getElementById('ladder').innerHTML = d.categories.map(c => `
+    <div class="rung" style="${vars(c.key)}" onclick="document.getElementById('c-${c.key}').scrollIntoView({behavior:'smooth'})">
+      <div class="e">${c.hero}</div><div class="n">${c.total}</div><div class="t">${esc(c.label.replace(/^\d\s\S+\s/, ''))}</div>
+    </div>`).join('');
+
+  const options = d.categories.map(c => `<option value="${c.key}">${c.hero} ${esc(c.label.replace(/^\d\s\S+\s/, ''))}</option>`).join('');
+  document.getElementById('grid').innerHTML = d.categories.map(c => `
+    <section class="card" id="c-${c.key}" style="${vars(c.key)}">
+      <div class="top">
+        <div class="hero" aria-hidden="true">${c.hero}</div>
+        <div class="who">
+          <div class="level">${LEVELS[c.key]}</div>
+          <div class="name">${esc(c.name)}</div>
+          <div class="bubble">${esc(c.phrase)}</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div><b>${c.total}</b>${plural(c.total,'письмо','письма','писем')}</div>
+        <div><b>${c.unread}</b>непрочитано</div>
+      </div>
+      ${c.items.length ? `<ul>${c.items.map(it => `
+        <li class="${it.unread ? 'unread' : ''}">
+          <a href="${esc(it.link)}" target="_blank" rel="noopener">
+            <div class="from">${esc(it.from)}</div>
+            <div class="subj">${esc(it.subject)}</div>
+          </a>
+          <div class="date">${fmtDate(it.date)}<br>
+            <select aria-label="Переложить" onchange="move('${it.id}', this)">
+              <option value="">Переложить…</option>${options.replace(`value="${c.key}"`, `value="${c.key}" disabled`)}
+            </select>
+          </div>
+        </li>`).join('')}</ul>` : `<div class="empty">Здесь пока пусто ${c.key === 'important' ? '— и это хорошо 🙂' : ''}</div>`}
+      <div class="actions">
+        <a class="btn main" href="${esc(c.link)}" target="_blank" rel="noopener">Открыть в Gmail</a>
+        ${c.key === 'junk' || c.key === 'promo' || c.key === 'news'
+          ? `<button class="btn ghost" onclick="archive('${c.key}', this)">Убрать из «Входящих»</button>` : ''}
+      </div>
+    </section>`).join('');
+
+  const byKey = Object.fromEntries(d.categories.map(c => [c.key, c]));
+  document.getElementById('log').innerHTML = d.log.length ? d.log.map(l => `
+    <div><span>${byKey[l.k] ? byKey[l.k].hero : '•'}</span><span class="s" title="${esc(l.f)}">${esc(l.s)}</span><span class="r">${esc(l.r)}</span></div>`).join('')
+    : '<div><span></span><span class="s">Пока нет записей — нажмите «Разложить сейчас».</span></div>';
+}
+
+async function load(){
+  try { render(await call('getDashboardData')); }
+  catch(e){ document.getElementById('sub').textContent = 'Ошибка: ' + e.message; }
+}
+async function sortNow(){
+  const b = document.getElementById('sortBtn'); b.disabled = true; b.textContent = '⏳ Раскладываю…';
+  try { const n = await call('runSortNow'); toast(n ? `Готово! Разложено: ${n}` : 'Новых писем нет — всё уже разложено'); await load(); }
+  catch(e){ toast('Ошибка: ' + e.message); }
+  b.disabled = false; b.textContent = '✨ Разложить сейчас';
+}
+async function move(id, sel){
+  const key = sel.value; if (!key) return;
+  const remember = confirm('Запомнить отправителя?\n\nОК — все его будущие письма тоже пойдут сюда.\nОтмена — переложить только это письмо.');
+  sel.disabled = true;
+  try { await call('moveThread', id, key, remember); toast(remember ? 'Переложено и запомнено 👍' : 'Переложено 👍'); await load(); }
+  catch(e){ toast('Ошибка: ' + e.message); sel.disabled = false; }
+}
+async function archive(key, btn){
+  if (!confirm('Убрать эти письма из «Входящих»?\n\nОни НЕ удаляются: останутся под ярлыком и в «Вся почта».')) return;
+  btn.disabled = true;
+  try { const n = await call('archiveCategory', key); toast(`Убрано из «Входящих»: ${n}`); await load(); }
+  catch(e){ toast('Ошибка: ' + e.message); btn.disabled = false; }
+}
+
+// ---------- Демо-режим: открывается, если страницу смотреть вне Google ----------
+const DEMO_API = (() => {
+  const H = 3600e3, now = Date.now();
+  const mk = (from, subject, h, unread) => ({id: Math.random().toString(36).slice(2), from, subject, date: now - h*H, unread, link: '#'});
+  const cats = [
+    {key:'important', hero:'👑', name:'Королева Важность', label:'1 👑 Важное', phrase:'Это нельзя пропустить! Банки, документы, люди, с которыми вы переписываетесь.', total:23, unread:3,
+     items:[mk('Сбербанк','Новый вход в Сбербанк Онлайн',1,true), mk('Анна Петрова','Re: Договор на апрель — правки',5,true), mk('Госуслуги','Уведомление о начислении налога',30,true), mk('Иван (работа)','Встреча в четверг в 15:00',50,false)]},
+    {key:'useful', hero:'🦉', name:'Мудрая Сова', label:'2 🦉 Полезное', phrase:'Заказы, чеки, билеты, доставки и письма, которые стоит глянуть.', total:61, unread:5,
+     items:[mk('Ozon','Ваш заказ №48213 передан в доставку',3,true), mk('Аэрофлот','Электронный билет: Москва — Сочи',26,false), mk('Яндекс Такси','Чек за поездку',40,false)]},
+    {key:'news', hero:'🐿️', name:'Белка-Почтальон', label:'3 🐿️ Рассылки', phrase:'Новости, соцсети, уведомления. Почитаете, когда будет время.', total:342, unread:118,
+     items:[mk('Habr','Лучшее за неделю',8,true), mk('ВКонтакте','У вас 3 новых уведомления',12,true), mk('Medium Daily Digest','Stories for you',20,false)]},
+    {key:'promo', hero:'🦊', name:'Лис Скидочник', label:'4 🦊 Реклама', phrase:'Скидки, акции, промокоды. Ничего срочного.', total:517, unread:402,
+     items:[mk('Wildberries','Чёрная пятница: −70% только сегодня',2,true), mk('Л’Этуаль','Ваш промокод на подарок',28,true)]},
+    {key:'junk', hero:'🧟', name:'Зомби Хлам', label:'5 🧟 Можно удалить', phrase:'Старьё, которое вы так и не открыли. Можно смело чистить.', total:1284, unread:1270,
+     items:[mk('Some Shop','Последний шанс! Распродажа',24*40,true), mk('newsletter@service.com','Weekly update #212',24*60,true)]},
+  ];
+  const data = {email:'demo@gmail.com', inboxUnsorted:0, lastRun: now - 4*60e3, lastRunCount:12, autoSort:true, categories:cats,
+    log:[{k:'important',s:'Новый вход в Сбербанк Онлайн',f:'',r:'Безопасность / долги / госорганы'},
+         {k:'important',s:'Re: Договор на апрель — правки',f:'',r:'Вы отвечали в этой переписке'},
+         {k:'useful',s:'Ваш заказ №48213 передан в доставку',f:'',r:'Заказ / чек / билет / доставка'},
+         {k:'promo',s:'Чёрная пятница: −70% только сегодня',f:'',r:'Рекламная рассылка'},
+         {k:'junk',s:'Последний шанс! Распродажа',f:'',r:'Реклама, не открыта 40 дн.'}]};
+  return {getDashboardData: () => data, runSortNow: () => 0, moveThread: () => true, archiveCategory: () => 0};
+})();
+if (!HAS_GAS) document.getElementById('demo').innerHTML =
+  '<div class="demo">👀 Это демо с выдуманными письмами. Настоящая панель откроется по ссылке из Google Apps Script.</div>';
+load();
+</script>
+</body>
+</html>
