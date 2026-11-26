@@ -40,33 +40,33 @@ const CONFIG = {
 // Порядок = порядок важности. Цифра в начале — чтобы Gmail показывал ярлыки по порядку.
 const CATEGORIES = {
   important: {
-    label: '1 👑 Важное',
-    hero: '👑', name: 'Королева Важность',
-    phrase: 'Это нельзя пропустить! Банки, документы, люди, с которыми вы переписываетесь.',
+    label: '1 🐥 Важное', legacy: ['1 👑 Важное'],
+    hero: '🐥', anim: '1f425', name: 'Утя',
+    phrase: 'Кря! Тут важное! Банки, документы и люди, с которыми ты переписываешься.',
     color: { backgroundColor: '#fb4c2f', textColor: '#ffffff' },
   },
   useful: {
-    label: '2 🦉 Полезное',
-    hero: '🦉', name: 'Мудрая Сова',
-    phrase: 'Заказы, чеки, билеты, доставки и письма, которые стоит глянуть.',
+    label: '2 🤓 Полезное', legacy: ['2 🦉 Полезное'],
+    hero: '🤓', anim: '1f913', name: 'Ботан',
+    phrase: 'Заказы, чеки, билеты, доставки. У меня всё по полочкам.',
     color: { backgroundColor: '#16a766', textColor: '#ffffff' },
   },
   news: {
-    label: '3 🐿️ Рассылки',
-    hero: '🐿️', name: 'Белка-Почтальон',
-    phrase: 'Новости, соцсети, уведомления. Почитаете, когда будет время.',
+    label: '3 🥱 Рассылки', legacy: ['3 🐿️ Рассылки', '3 🐿 Рассылки'],
+    hero: '🥱', anim: '1f971', name: 'Соня',
+    phrase: 'Новости, соцсети, уведомления… Почитаешь, когда будет время.',
     color: { backgroundColor: '#4a86e8', textColor: '#ffffff' },
   },
   promo: {
-    label: '4 🦊 Реклама',
-    hero: '🦊', name: 'Лис Скидочник',
-    phrase: 'Скидки, акции, промокоды. Ничего срочного.',
+    label: '4 🤑 Реклама', legacy: ['4 🦊 Реклама'],
+    hero: '🤑', anim: '1f911', name: 'Жадина',
+    phrase: 'Скидки! Акции! Купи-купи! Ничего срочного.',
     color: { backgroundColor: '#ffad47', textColor: '#000000' },
   },
   junk: {
-    label: '5 🧟 Можно удалить',
-    hero: '🧟', name: 'Зомби Хлам',
-    phrase: 'Старьё, которое вы так и не открыли. Можно смело чистить.',
+    label: '5 🤡 Можно удалить', legacy: ['5 🧟 Можно удалить'],
+    hero: '🤡', anim: '1f921', name: 'Клоун',
+    phrase: 'Тут один цирк, ты это даже не открывал. Можно смело удалять.',
     color: { backgroundColor: '#cccccc', textColor: '#000000' },
   },
 };
@@ -302,7 +302,7 @@ function getDashboardData() {
     const label = labels[key];
     const threads = label.getThreads(0, 8);
     return {
-      key: key, hero: c.hero, name: c.name, phrase: c.phrase, label: c.label,
+      key: key, hero: c.hero, anim: c.anim, name: c.name, phrase: c.phrase, label: c.label,
       total: totals[c.label] != null ? totals[c.label] : threads.length,
       unread: label.getUnreadCount(),
       link: 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(email) +
@@ -387,9 +387,27 @@ function ensureLabels_() {
   const out = {};
   CATEGORY_KEYS.forEach(k => {
     const name = CATEGORIES[k].label;
-    out[k] = GmailApp.getUserLabelByName(name) || GmailApp.createLabel(name);
+    let label = GmailApp.getUserLabelByName(name);
+    if (!label) label = renameLegacyLabel_(k) || GmailApp.createLabel(name);
+    out[k] = label;
   });
   return out;
+}
+
+/** Если остались ярлыки от прошлой версии (с другими персонажами) — переименовываем их, письма остаются на месте. */
+function renameLegacyLabel_(key) {
+  const c = CATEGORIES[key];
+  for (const oldName of (c.legacy || [])) {
+    if (!GmailApp.getUserLabelByName(oldName)) continue;
+    try {
+      const l = (Gmail.Users.Labels.list('me').labels || []).find(x => x.name === oldName);
+      if (l) {
+        Gmail.Users.Labels.patch({ name: c.label, color: c.color }, 'me', l.id);
+        return GmailApp.getUserLabelByName(c.label);
+      }
+    } catch (e) {}
+  }
+  return null;
 }
 
 /** Раскрашивает ярлыки в Gmail (нужна служба Gmail API — она уже подключена в appsscript.json). */
