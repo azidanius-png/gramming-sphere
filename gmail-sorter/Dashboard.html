@@ -81,6 +81,19 @@
   .main{background:var(--c);color:#fff}
 
   h2{font-size:18px;margin:34px 0 10px}
+  .clean{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .clean-head{display:flex;gap:14px;align-items:center;padding:16px 18px;background:var(--junk-soft);flex-wrap:wrap}
+  .clean-head img{width:56px;height:56px}
+  .clean-head p{margin:0;flex:1;min-width:200px;font-size:14px}
+  .sp{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+  .sp .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp .meta{font-size:12px;color:var(--muted)}
+  .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--promo);border-radius:3px}
+  .sp .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .sp .acts .btn{font-size:12px;padding:7px 12px;text-decoration:none}
+  .sp.done{opacity:.55}
+  .tg{display:inline-block;margin-left:4px}
   .log{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
   .log div{display:grid;grid-template-columns:34px 1fr minmax(0,240px);gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;align-items:center}
   .log div:last-child{border-bottom:0}
@@ -114,6 +127,17 @@
 
   <div class="ladder" id="ladder"></div>
   <div class="grid" id="grid"></div>
+
+  <h2>🧹 Генеральная уборка</h2>
+  <div class="clean">
+    <div class="clean-head">
+      <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f921/512.webp" alt="🤡" onerror="this.replaceWith('🤡')">
+      <p><b>Кто засыпает тебя письмами?</b> Клоун найдёт главных спамеров. Нажми «Отписаться» — и их письма
+        перестанут приходить, а старые уедут из «Входящих» в архив (<b>не удаляются</b>).</p>
+      <button class="btn" id="spamBtn" onclick="scanSpam()">🔍 Найти спамеров</button>
+    </div>
+    <div id="spam"></div>
+  </div>
 
   <h2>🔍 Почему письма разложены именно так</h2>
   <div class="log" id="log"></div>
@@ -154,6 +178,7 @@ function render(d){
   document.getElementById('sub').textContent =
     `${d.email} · ` + (ago === null ? 'ещё не запускался' : `последняя сортировка ${ago < 1 ? 'только что' : ago + ' мин назад'}`) +
     (d.autoSort ? ' · автосортировка включена' : ' · автосортировка выключена') +
+    (d.telegram ? ' · 🐥 Telegram подключён' : '') +
     (d.inboxUnsorted ? ` · ждут сортировки: ${d.inboxUnsorted > 100 ? '100+' : d.inboxUnsorted}` : '');
 
   document.getElementById('ladder').innerHTML = d.categories.map(c => `
@@ -202,7 +227,7 @@ function render(d){
 }
 
 async function load(){
-  try { render(await call('getDashboardData')); }
+  try { render(await call('getDashboardData')); call('getCachedSpammers').then(renderSpam).catch(() => {}); }
   catch(e){ document.getElementById('sub').textContent = 'Ошибка: ' + e.message; }
 }
 async function sortNow(){
@@ -223,6 +248,48 @@ async function archive(key, btn){
   btn.disabled = true;
   try { const n = await call('archiveCategory', key); toast(`Убрано из «Входящих»: ${n}`); await load(); }
   catch(e){ toast('Ошибка: ' + e.message); btn.disabled = false; }
+}
+
+function renderSpam(list){
+  const box = document.getElementById('spam');
+  if (!list) { box.innerHTML = ''; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">Спамеров не найдено — почта чистая 🎉</div>'; return; }
+  const max = list[0].count;
+  box.innerHTML = list.map((s, i) => {
+    const u = s.unsub || {};
+    let acts;
+    if (s.done) acts = '<span class="meta">✅ Готово</span>';
+    else if (u.oneClick) acts = `<button class="btn main" style="--c:var(--important)" onclick="unsub(${i}, this)">🚫 Отписаться</button>`;
+    else if (u.http || u.mailto) acts =
+      `<a class="btn ghost" href="${esc(u.http || u.mailto)}" target="_blank" rel="noopener">Отписаться ↗</a>
+       <button class="btn ghost" onclick="unsub(${i}, this)">🤡 Убрать</button>`;
+    else acts = `<button class="btn ghost" onclick="unsub(${i}, this)">🤡 Убрать к Клоуну</button>`;
+    return `<div class="sp ${s.done ? 'done' : ''}">
+      <div style="min-width:0"><div class="nm">${i + 1}. ${esc(s.name)}</div>
+        <div class="meta">${esc(s.email)} · ${s.count} ${plural(s.count,'письмо','письма','писем')}, не открыто ${s.unread}</div></div>
+      <div class="acts">${acts}</div>
+      <div class="bar"><i style="width:${Math.max(4, s.count / max * 100)}%"></i></div>
+    </div>`;
+  }).join('');
+  window.SPAM = list;
+}
+async function scanSpam(){
+  const b = document.getElementById('spamBtn'); b.disabled = true; b.textContent = '⏳ Ищу… (до 2 минут)';
+  try { renderSpam(await call('findSpammers')); }
+  catch(e){ toast('Ошибка: ' + e.message); }
+  b.disabled = false; b.textContent = '🔄 Искать заново';
+}
+async function unsub(i, btn){
+  const s = window.SPAM[i];
+  const auto = s.unsub && s.unsub.oneClick;
+  if (!confirm(`${s.name}\n\n` + (auto ? 'Отписаться от рассылки и ' : '') +
+      'убрать все его письма из «Входящих» к Клоуну?\n\nНичего не удаляется — письма останутся в архиве.')) return;
+  btn.disabled = true;
+  try {
+    const r = await call('unsubscribeSender', s.email);
+    s.done = true; renderSpam(window.SPAM);
+    toast((r.unsubscribed ? '🚫 Отписались! ' : '') + `Убрано из «Входящих»: ${r.moved}`);
+  } catch(e){ toast('Ошибка: ' + e.message); btn.disabled = false; }
 }
 
 // ---------- Демо-режим: открывается, если страницу смотреть вне Google ----------
@@ -247,7 +314,15 @@ const DEMO_API = (() => {
          {k:'useful',s:'Ваш заказ №48213 передан в доставку',f:'',r:'Заказ / чек / билет / доставка'},
          {k:'promo',s:'Чёрная пятница: −70% только сегодня',f:'',r:'Рекламная рассылка'},
          {k:'junk',s:'Последний шанс! Распродажа',f:'',r:'Реклама, не открыта 40 дн.'}]};
-  return {getDashboardData: () => data, runSortNow: () => 0, moveThread: () => true, archiveCategory: () => 0};
+  const spam = [
+    {email:'news@wildberries.ru', name:'Wildberries', count:412, unread:398, unsub:{oneClick:'x'}},
+    {email:'promo@ozon.ru', name:'OZON', count:287, unread:250, unsub:{oneClick:'x'}},
+    {email:'noreply@pikabu.ru', name:'Пикабу', count:154, unread:154, unsub:{http:'#'}},
+    {email:'info@some-shop.ru', name:'Some Shop', count:96, unread:96, unsub:{}},
+    {email:'digest@medium.com', name:'Medium Daily Digest', count:61, unread:40, unsub:{oneClick:'x'}, done:true}];
+  data.telegram = true;
+  return {getDashboardData: () => data, runSortNow: () => 0, moveThread: () => true, archiveCategory: () => 0,
+          getCachedSpammers: () => spam, findSpammers: () => spam, unsubscribeSender: () => ({unsubscribed:true, moved:412})};
 })();
 if (!HAS_GAS) document.getElementById('demo').innerHTML =
   '<div class="demo">👀 Это демо с выдуманными письмами. Настоящая панель откроется по ссылке из Google Apps Script.</div>';
