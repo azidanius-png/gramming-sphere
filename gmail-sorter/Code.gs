@@ -1,13 +1,10 @@
-/**
- * 📮 Почтовый Сортировщик для Gmail
- * ------------------------------------------------------------
- * ГЛАВНОЕ ПРАВИЛО: скрипт НИКОГДА не удаляет письма.
- * Он только ставит ярлыки-«персонажи» и (по вашему желанию)
- * убирает неважное из «Входящих» в архив — откуда всё можно вернуть.
- *
- * Как установить — см. README.md (раздел «Установка»).
- * Первый запуск: выберите функцию setup и нажмите «Выполнить».
- */
+// 📮 Почтовый Сортировщик для Gmail
+// ------------------------------------------------------------
+// ГЛАВНОЕ ПРАВИЛО: скрипт НИКОГДА не удаляет письма.
+// Он только ставит ярлыки-«персонажи» и (по вашему желанию)
+// убирает неважное из «Входящих» в архив — откуда всё можно вернуть.
+// Как установить — см. README.md (раздел «Установка»).
+// Первый запуск: выберите функцию setup и нажмите «Выполнить».
 
 // ======================= НАСТРОЙКИ =========================
 const CONFIG = {
@@ -112,7 +109,7 @@ const BULK_SENDER_RE = /(no-?reply|noreply|do-?not-?reply|mailer|newsletter|news
 
 // ======================= УСТАНОВКА =========================
 
-/** Запустите ОДИН раз: создаёт ярлыки, раскрашивает их, ставит автозапуск и сортирует почту. */
+// Запустите ОДИН раз: создаёт ярлыки, раскрашивает их, ставит автозапуск и сортирует почту.
 function setup() {
   ensureLabels_();
   colorLabels_();
@@ -125,7 +122,7 @@ function setup() {
     '. Остальное досортируется автоматически каждые ' + CONFIG.TRIGGER_EVERY_MINUTES + ' мин.');
 }
 
-/** Выключить автосортировку (ярлыки и письма остаются). */
+// Выключить автосортировку (ярлыки и письма остаются).
 function stopAutoSort() {
   ScriptApp.getProjectTriggers()
     .filter(t => t.getHandlerFunction() === 'sortInbox')
@@ -133,7 +130,7 @@ function stopAutoSort() {
   Logger.log('Автосортировка выключена.');
 }
 
-/** Снять ярлыки сортировщика со всех писем (сами письма не трогаются), чтобы разложить заново. */
+// Снять ярлыки сортировщика со всех писем (сами письма не трогаются), чтобы разложить заново.
 function resetSorting() {
   const start = Date.now();
   CATEGORY_KEYS.forEach(key => {
@@ -149,7 +146,7 @@ function resetSorting() {
 
 // ======================= СОРТИРОВКА ========================
 
-/** Основная функция: раскладывает неразобранные письма из «Входящих». Возвращает число цепочек. */
+// Основная функция: раскладывает неразобранные письма из «Входящих». Возвращает число цепочек.
 function sortInbox() {
   const lock = LockService.getUserLock();
   if (!lock.tryLock(1000)) return 0; // уже идёт другой запуск
@@ -213,7 +210,7 @@ function buildContext_() {
   };
 }
 
-/** Какие письма Gmail сам отнёс к «Промоакциям», «Соцсетям», «Оповещениям», «Форумам». */
+// Какие письма Gmail сам отнёс к «Промоакциям», «Соцсетям», «Оповещениям», «Форумам».
 function gmailCategorySets_() {
   const out = {};
   ['promotions', 'social', 'updates', 'forums'].forEach(c => {
@@ -250,7 +247,7 @@ function describeThread_(thread, ctx) {
   };
 }
 
-/** Мозг сортировщика. Возвращает { key, reason }. */
+// Мозг сортировщика. Возвращает { key, reason }.
 function classify_(i, ctx) {
   const text = (i.subject + ' ' + i.fromName).toLowerCase();
   const has = words => words.some(w => text.indexOf(w) !== -1);
@@ -292,411 +289,4 @@ function classify_(i, ctx) {
 
   // 7. Похоже на личное письмо от незнакомца — лучше глянуть
   return { key: 'useful', reason: 'Личное письмо, стоит посмотреть' };
-}
-
-// ======================= ПАНЕЛЬ (веб-приложение) ===========
-
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Dashboard')
-    .setTitle('📮 Почтовый Сортировщик')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-/** Данные для панели: персонажи, счётчики, последние письма. */
-function getDashboardData() {
-  const email = Session.getEffectiveUser().getEmail();
-  const labels = ensureLabels_();
-  const totals = labelTotals_();
-  const props = PropertiesService.getUserProperties();
-  const cats = CATEGORY_KEYS.map(key => {
-    const c = CATEGORIES[key];
-    const label = labels[key];
-    const threads = label.getThreads(0, 8);
-    return {
-      key: key, hero: c.hero, anim: c.anim, name: c.name, phrase: c.phrase, label: c.label,
-      total: totals[c.label] != null ? totals[c.label] : threads.length,
-      unread: label.getUnreadCount(),
-      link: 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(email) +
-        '#label/' + encodeURIComponent(c.label).replace(/%20/g, '+'),
-      items: threads.map(t => {
-        const from = t.getMessages()[0].getFrom();
-        return {
-          id: t.getId(),
-          subject: t.getFirstMessageSubject() || '(без темы)',
-          from: from.replace(/<.*>/, '').replace(/"/g, '').trim() || extractEmail_(from),
-          email: extractEmail_(from),
-          date: t.getLastMessageDate().getTime(),
-          unread: t.isUnread(),
-          inInbox: t.isInInbox(),
-          link: 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(email) + '#all/' + t.getId(),
-        };
-      }),
-    };
-  });
-  return {
-    email: email,
-    inboxUnsorted: GmailApp.search(CONFIG.QUERY, 0, 101).length,
-    lastRun: Number(props.getProperty('lastRun') || 0),
-    lastRunCount: Number(props.getProperty('lastRunCount') || 0),
-    telegram: !!props.getProperty('tgChat'),
-    autoSort: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sortInbox'),
-    categories: cats,
-    log: JSON.parse(props.getProperty('log') || '[]'),
-  };
-}
-
-/** Кнопка «Разложить сейчас». */
-function runSortNow() {
-  return sortInbox();
-}
-
-/** Переложить письмо к другому персонажу (и при желании запомнить отправителя). */
-function moveThread(threadId, key, rememberSender) {
-  if (!CATEGORIES[key]) throw new Error('Неизвестная категория');
-  const labels = ensureLabels_();
-  const thread = GmailApp.getThreadById(threadId);
-  CATEGORY_KEYS.forEach(k => { if (k !== key) labels[k].removeFromThread(thread); });
-  labels[key].addToThread(thread);
-  if (key === 'important' || key === 'useful') thread.moveToInbox();
-  if (rememberSender) {
-    const email = extractEmail_(thread.getMessages()[0].getFrom());
-    const rules = getRules_();
-    rules[email] = key;
-    PropertiesService.getUserProperties().setProperty('rules', JSON.stringify(rules));
-  }
-  return true;
-}
-
-/** Убрать письма персонажа из «Входящих» в архив. НЕ удаляет — письма останутся под ярлыком. */
-function archiveCategory(key) {
-  if (key === 'important') throw new Error('Важное архивировать не будем 🙂');
-  const label = ensureLabels_()[key];
-  const start = Date.now();
-  let moved = 0;
-  for (let offset = 0; Date.now() - start < CONFIG.MAX_RUNTIME_MS; offset += 100) {
-    const threads = label.getThreads(offset, 100);
-    if (!threads.length) break;
-    const inInbox = threads.filter(t => t.isInInbox());
-    if (inInbox.length) GmailApp.moveThreadsToArchive(inInbox);
-    moved += inInbox.length;
-  }
-  return moved;
-}
-
-/** Список запомненных правил: { email: категория } */
-function getRules() { return getRules_(); }
-
-function deleteRule(email) {
-  const rules = getRules_();
-  delete rules[email];
-  PropertiesService.getUserProperties().setProperty('rules', JSON.stringify(rules));
-  return rules;
-}
-
-// ======================= 🐥 TELEGRAM ======================
-
-/** Подключить Telegram: сначала напишите своему боту /start, потом запустите эту функцию. */
-function connectTelegram() {
-  if (!CONFIG.TELEGRAM_BOT_TOKEN) {
-    throw new Error('Сначала вставьте токен бота в TELEGRAM_BOT_TOKEN (в начале файла) и сохраните 💾');
-  }
-  const updates = tgApi_('getUpdates', { limit: 100 });
-  const last = updates.filter(u => u.message && u.message.chat).pop();
-  if (!last) throw new Error('Бот пока не видит ваших сообщений. Откройте бота в Telegram, нажмите «Старт» (или напишите /start) и запустите connectTelegram ещё раз.');
-  const props = PropertiesService.getUserProperties();
-  props.setProperty('tgChat', String(last.message.chat.id));
-  props.setProperty('tgSince', String(Date.now()));
-  const email = Session.getEffectiveUser().getEmail();
-  tgApi_('sendMessage', {
-    chat_id: last.message.chat.id,
-    parse_mode: 'HTML',
-    text: '🐥 <b>Кря! Я на связи.</b>\n\nТеперь я буду сразу сообщать о важных письмах из <b>' + escHtml_(email) +
-      '</b>.\nРекламу и рассылки беспокоить не буду — ими займутся 🤑 и 🥱.' +
-      (CONFIG.QUIET_HOURS.length === 2 ? '\n\n🌙 С ' + CONFIG.QUIET_HOURS[0] + ':00 до ' + CONFIG.QUIET_HOURS[1] + ':00 молчу, ночные письма пришлю утром.' : ''),
-    reply_markup: panelButton_(),
-  });
-  Logger.log('Telegram подключён! Проверьте сообщение от бота.');
-}
-
-/** Отключить уведомления в Telegram для этой почты. */
-function disconnectTelegram() {
-  PropertiesService.getUserProperties().deleteProperty('tgChat');
-  Logger.log('Уведомления в Telegram выключены.');
-}
-
-/** Шлёт в Telegram новые непрочитанные письма от выбранных персонажей. Вызывается после каждой сортировки. */
-function notifyTelegram_() {
-  const props = PropertiesService.getUserProperties();
-  const chatId = props.getProperty('tgChat');
-  if (!CONFIG.TELEGRAM_BOT_TOKEN || !chatId || isQuietNow_()) return 0;
-
-  const since = Number(props.getProperty('tgSince') || Date.now());
-  let sentIds = [];
-  try { sentIds = JSON.parse(props.getProperty('tgSent') || '[]'); } catch (e) {}
-  const watch = {};
-  CONFIG.TELEGRAM_NOTIFY.forEach(k => { if (CATEGORIES[k]) watch[CATEGORIES[k].label] = k; });
-  const email = Session.getEffectiveUser().getEmail();
-
-  let count = 0;
-  const threads = GmailApp.search('in:inbox is:unread newer_than:2d', 0, 50);
-  for (const t of threads) {
-    if (count >= 10) break;
-    const key = t.getLabels().map(l => watch[l.getName()]).filter(Boolean)[0];
-    if (!key) continue;
-    const msgs = t.getMessages();
-    const m = msgs[msgs.length - 1];
-    if (!m.isUnread() || m.getDate().getTime() < since || sentIds.indexOf(m.getId()) !== -1) continue;
-
-    const c = CATEGORIES[key];
-    const fromRaw = m.getFrom();
-    const fromName = fromRaw.replace(/<.*>/, '').replace(/"/g, '').trim() || extractEmail_(fromRaw);
-    const snippet = (m.getPlainBody() || '').replace(/\s+/g, ' ').trim().slice(0, 220);
-    tgApi_('sendMessage', {
-      chat_id: chatId,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-      text: c.hero + ' <b>' + (key === 'important' ? 'Кря! Важное письмо' : c.name + ': новое письмо') + '</b>\n\n' +
-        '👤 <b>' + escHtml_(fromName) + '</b>\n' +
-        '✉️ ' + escHtml_(t.getFirstMessageSubject() || '(без темы)') + '\n' +
-        (snippet ? '\n<i>' + escHtml_(snippet) + (snippet.length >= 220 ? '…' : '') + '</i>\n' : '') +
-        '\n📮 ' + escHtml_(email),
-      reply_markup: { inline_keyboard: [[{
-        text: '📬 Открыть письмо',
-        url: 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(email) + '#all/' + t.getId(),
-      }]] },
-    });
-    sentIds.push(m.getId());
-    count++;
-  }
-  props.setProperty('tgSent', JSON.stringify(sentIds.slice(-150)));
-  return count;
-}
-
-function tgApi_(method, payload) {
-  const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + CONFIG.TELEGRAM_BOT_TOKEN + '/' + method, {
-    method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true,
-  });
-  const json = JSON.parse(res.getContentText());
-  if (!json.ok) throw new Error('Telegram ответил: ' + json.description);
-  return json.result;
-}
-
-function panelButton_() {
-  let url = null;
-  try { url = ScriptApp.getService().getUrl(); } catch (e) {}
-  return url ? { inline_keyboard: [[{ text: '📮 Открыть панель', url: url }]] } : undefined;
-}
-
-function isQuietNow_() {
-  if (CONFIG.QUIET_HOURS.length !== 2) return false;
-  const h = Number(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H'));
-  const from = CONFIG.QUIET_HOURS[0], to = CONFIG.QUIET_HOURS[1];
-  return from > to ? (h >= from || h < to) : (h >= from && h < to);
-}
-
-function escHtml_(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-// ======================= 🧹 ГЕНЕРАЛЬНАЯ УБОРКА =============
-
-/** Находит отправителей, которые присылают больше всего рекламы и рассылок. */
-function findSpammers() {
-  const start = Date.now();
-  const labels = ensureLabels_();
-  const rules = getRules_();
-  const stats = {};
-  for (const key of ['junk', 'promo', 'news']) {
-    for (let offset = 0; offset < 1500 && Date.now() - start < 150000; offset += 100) {
-      const threads = labels[key].getThreads(offset, 100);
-      if (!threads.length) break;
-      GmailApp.getMessagesForThreads(threads).forEach(msgs => {
-        const m = msgs[msgs.length - 1];
-        const fromRaw = m.getFrom();
-        const email = extractEmail_(fromRaw);
-        if (!email) return;
-        const s = stats[email] || (stats[email] = {
-          email: email, name: fromRaw.replace(/<.*>/, '').replace(/"/g, '').trim() || email,
-          count: 0, unread: 0, sampleId: m.getId(), sampleDate: 0,
-        });
-        s.count++;
-        if (msgs.some(x => x.isUnread())) s.unread++;
-        if (m.getDate().getTime() > s.sampleDate) { s.sampleDate = m.getDate().getTime(); s.sampleId = m.getId(); }
-      });
-    }
-  }
-  const top = Object.keys(stats).map(k => stats[k])
-    .filter(s => s.count >= 3 && rules[s.email] !== 'important' && rules[s.email] !== 'useful')
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 20);
-  top.forEach(s => {
-    s.unsub = { oneClick: null, http: null, mailto: null };
-    try {
-      const m = GmailApp.getMessageById(s.sampleId);
-      const header = safeHeader_(m, 'List-Unsubscribe');
-      const post = safeHeader_(m, 'List-Unsubscribe-Post');
-      (header.match(/<[^>]+>/g) || []).map(x => x.slice(1, -1).trim()).forEach(u => {
-        if (/^https:/i.test(u)) { s.unsub.http = s.unsub.http || u; if (/one-click/i.test(post)) s.unsub.oneClick = s.unsub.oneClick || u; }
-        else if (/^mailto:/i.test(u)) s.unsub.mailto = s.unsub.mailto || u;
-      });
-    } catch (e) {}
-    s.done = rules[s.email] === 'junk';
-    delete s.sampleId; delete s.sampleDate;
-  });
-  try { CacheService.getUserCache().put('spammers', JSON.stringify(top), 21600); } catch (e) {}
-  return top;
-}
-
-/**
- * «Отписаться и убрать»: отписывается (если сервис это позволяет одним нажатием),
- * запоминает отправителя как «🤡 Можно удалить» и убирает его письма из «Входящих» в архив.
- * НИЧЕГО НЕ УДАЛЯЕТ.
- */
-function unsubscribeSender(email) {
-  email = String(email).toLowerCase();
-  let list = [];
-  try { list = JSON.parse(CacheService.getUserCache().get('spammers') || '[]'); } catch (e) {}
-  const s = list.filter(x => x.email === email)[0];
-  let unsubscribed = false;
-  if (s && s.unsub && s.unsub.oneClick) {
-    try {
-      const r = UrlFetchApp.fetch(s.unsub.oneClick, {
-        method: 'post', payload: 'List-Unsubscribe=One-Click',
-        contentType: 'application/x-www-form-urlencoded', muteHttpExceptions: true, followRedirects: true,
-      });
-      unsubscribed = r.getResponseCode() < 400;
-    } catch (e) {}
-  }
-  // будущие письма — сразу к Клоуну
-  const rules = getRules_();
-  rules[email] = 'junk';
-  PropertiesService.getUserProperties().setProperty('rules', JSON.stringify(rules));
-  // уже пришедшие — к Клоуну и из «Входящих» в архив
-  const labels = ensureLabels_();
-  let moved = 0;
-  const start = Date.now();
-  let threads;
-  while ((threads = GmailApp.search('in:inbox from:' + email, 0, 100)).length && Date.now() - start < 120000) {
-    CATEGORY_KEYS.forEach(k => { if (k !== 'junk') labels[k].removeFromThreads(threads); });
-    labels.junk.addToThreads(threads);
-    GmailApp.moveThreadsToArchive(threads);
-    moved += threads.length;
-  }
-  if (s) {
-    s.done = true;
-    try { CacheService.getUserCache().put('spammers', JSON.stringify(list), 21600); } catch (e) {}
-  }
-  return { unsubscribed: unsubscribed, moved: moved };
-}
-
-/** Последний найденный список спамеров (без нового поиска). */
-function getCachedSpammers() {
-  try { return JSON.parse(CacheService.getUserCache().get('spammers') || 'null'); } catch (e) { return null; }
-}
-
-// ======================= ПОМОЩНИКИ =========================
-
-function ensureLabels_() {
-  const out = {};
-  CATEGORY_KEYS.forEach(k => {
-    const name = CATEGORIES[k].label;
-    let label = GmailApp.getUserLabelByName(name);
-    if (!label) label = renameLegacyLabel_(k) || GmailApp.createLabel(name);
-    out[k] = label;
-  });
-  return out;
-}
-
-/** Если остались ярлыки от прошлой версии (с другими персонажами) — переименовываем их, письма остаются на месте. */
-function renameLegacyLabel_(key) {
-  const c = CATEGORIES[key];
-  for (const oldName of (c.legacy || [])) {
-    if (!GmailApp.getUserLabelByName(oldName)) continue;
-    try {
-      const l = (Gmail.Users.Labels.list('me').labels || []).find(x => x.name === oldName);
-      if (l) {
-        Gmail.Users.Labels.patch({ name: c.label, color: c.color }, 'me', l.id);
-        return GmailApp.getUserLabelByName(c.label);
-      }
-    } catch (e) {}
-  }
-  return null;
-}
-
-/** Раскрашивает ярлыки в Gmail (нужна служба Gmail API — она уже подключена в appsscript.json). */
-function colorLabels_() {
-  try {
-    const all = Gmail.Users.Labels.list('me').labels || [];
-    CATEGORY_KEYS.forEach(k => {
-      const l = all.find(x => x.name === CATEGORIES[k].label);
-      if (l) Gmail.Users.Labels.patch({ color: CATEGORIES[k].color }, 'me', l.id);
-    });
-  } catch (e) {
-    Logger.log('Цвета ярлыков не установлены (это не страшно): ' + e);
-  }
-}
-
-/** Точное число цепочек под каждым ярлыком (через Gmail API, если доступно). */
-function labelTotals_() {
-  const out = {};
-  try {
-    const all = Gmail.Users.Labels.list('me').labels || [];
-    CATEGORY_KEYS.forEach(k => {
-      const l = all.find(x => x.name === CATEGORIES[k].label);
-      if (l) out[l.name] = Gmail.Users.Labels.get('me', l.id).threadsTotal || 0;
-    });
-  } catch (e) {}
-  return out;
-}
-
-/** Адреса людей, которым вы сами писали (кэш на 6 часов). */
-function getKnownCorrespondents_(me) {
-  const cache = CacheService.getUserCache();
-  const cached = cache.get('known');
-  if (cached) return new Set(JSON.parse(cached));
-  const set = new Set();
-  GmailApp.search('in:sent', 0, 150).forEach(t => {
-    t.getMessages().forEach(m => {
-      if (!me.has(extractEmail_(m.getFrom()))) return;
-      const found = ((m.getTo() || '') + ' ' + (m.getCc() || '')).toLowerCase()
-        .match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || [];
-      found.forEach(e => { if (!me.has(e)) set.add(e); });
-    });
-  });
-  const arr = Array.from(set).slice(0, 2000);
-  try { cache.put('known', JSON.stringify(arr), 21600); } catch (e) {}
-  return new Set(arr);
-}
-
-function getRules_() {
-  try { return JSON.parse(PropertiesService.getUserProperties().getProperty('rules') || '{}'); }
-  catch (e) { return {}; }
-}
-
-function saveLog_(entries) {
-  if (!entries.length) return;
-  const props = PropertiesService.getUserProperties();
-  let old = [];
-  try { old = JSON.parse(props.getProperty('log') || '[]'); } catch (e) {}
-  let log = entries.slice(-40).reverse().concat(old).slice(0, 40);
-  let json = JSON.stringify(log);
-  while (json.length > 8500 && log.length) { log = log.slice(0, -5); json = JSON.stringify(log); }
-  props.setProperty('log', json);
-}
-
-function extractEmail_(s) {
-  if (!s) return '';
-  const m = String(s).match(/<([^>]+)>/);
-  return (m ? m[1] : String(s)).trim().toLowerCase();
-}
-
-function matchSender_(email, list) {
-  return list.some(x => {
-    x = String(x).toLowerCase().trim();
-    return x.charAt(0) === '@' ? email.endsWith(x) : email === x;
-  });
-}
-
-function safeHeader_(msg, name) {
-  try { return msg.getHeader(name) || ''; } catch (e) { return ''; }
 }

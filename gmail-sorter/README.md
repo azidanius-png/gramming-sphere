@@ -26,7 +26,9 @@
 **Если вы уже ставили прошлую версию** (с короной и совой), просто замените файлы и запустите `setup` ещё раз. Старые ярлыки переименуются в новые, и письма останутся на своих местах.
 
 1. Откройте **https://script.google.com** и нажмите **«Новый проект»**. Назовите его, например, «Сортировщик почты».
-2. **Code.gs**: удалите всё, что там написано, и вставьте содержимое файла [`Code.gs`](Code.gs).
+2. **Код программы состоит из трёх файлов**: [`Code.gs`](Code.gs), [`Telegram.gs`](Telegram.gs), [`Panel.gs`](Panel.gs).
+   В редактор `Code.gs` вставьте содержимое `Code.gs`. Затем нажмите **＋** → **«Скрипт»**, назовите файл `Telegram` и вставьте `Telegram.gs`. Так же создайте `Panel` и вставьте `Panel.gs`.
+   Код разбит на части, потому что телефон не вставляет больше ~20 000 символов за раз.
 3. **Dashboard**: нажмите **＋** рядом с «Файлы», выберите **HTML** и назовите файл `Dashboard` (без `.html`). Вставьте содержимое [`Dashboard.html`](Dashboard.html).
 4. **appsscript.json**: откройте ⚙️ «Настройки проекта» и включите галочку **«Показывать файл манифеста appsscript.json»**. Вернитесь в редактор, откройте `appsscript.json` и замените его содержимое на [`appsscript.json`](appsscript.json).
 5. Сохраните (💾). Вверху выберите функцию **`setup`** и нажмите **«Выполнить»**.
@@ -92,9 +94,12 @@
 4. Скопируйте ссылку на веб-приложение и откройте её. На iPhone: «Поделиться» → «На экран Домой», на Android: ⋮ → «Добавить на главный экран».
    Панель будет открываться как приложение.
 
-**Обновление кода.** Если файл `Code.gs` поменялся, скопируйте его заново по ссылке
-https://raw.githubusercontent.com/azidanius-png/gramming-sphere/claude/gmail-email-priority-sorting-cobvtz/gmail-sorter/Code.gs
-и вставьте вместо старого. Ваши правила («запомнить отправителя») при этом сохранятся. Токен Telegram нужно вставить заново.
+**Обновление кода.** Программа состоит из трёх файлов: `Code`, `Telegram` и `Panel`. Для каждого откройте ссылку, скопируйте весь текст и вставьте его вместо старого:
+- https://raw.githubusercontent.com/azidanius-png/gramming-sphere/claude/gmail-email-priority-sorting-cobvtz/gmail-sorter/Code.gs
+- https://raw.githubusercontent.com/azidanius-png/gramming-sphere/claude/gmail-email-priority-sorting-cobvtz/gmail-sorter/Telegram.gs
+- https://raw.githubusercontent.com/azidanius-png/gramming-sphere/claude/gmail-email-priority-sorting-cobvtz/gmail-sorter/Panel.gs
+
+Ваши правила («запомнить отправителя») при этом сохранятся. Токен Telegram в начале `Code` нужно вставить заново.
 Если панель уже развёрнута: «Развернуть» → «Управление развертываниями» → ✏️ → Версия: «Новая версия» → «Развернуть».
 
 ---
