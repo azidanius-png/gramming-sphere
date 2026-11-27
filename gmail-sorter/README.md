@@ -125,6 +125,7 @@ ARCHIVE_PROMO: false,
 | `sortInbox` | Разложить почту прямо сейчас |
 | `stopAutoSort` | Выключить автосортировку |
 | `connectTelegram` | Подключить Утю в Telegram |
+| `checkTelegram` | 🩺 Проверка: почему бот молчит. Отчёт приходит в Telegram |
 | `disconnectTelegram` | Выключить уведомления в Telegram |
 | `resetSorting` | Снять ярлыки сортировщика с писем, чтобы разложить заново. Сами письма не трогаются |
 

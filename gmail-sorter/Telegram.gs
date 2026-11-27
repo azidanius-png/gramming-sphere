@@ -25,6 +25,52 @@ function connectTelegram() {
   Logger.log('Telegram подключён! Проверьте сообщение от бота.');
 }
 
+// 🩺 ПРОВЕРКА: почему бот молчит? Запустите эту функцию — отчёт придёт в Telegram и в «Журнал выполнения».
+function checkTelegram() {
+  const props = PropertiesService.getUserProperties();
+  const tz = Session.getScriptTimeZone();
+  const fmt = d => Utilities.formatDate(d, tz, 'dd.MM HH:mm');
+  const L = [];
+  L.push('📮 Почта: ' + Session.getEffectiveUser().getEmail());
+  L.push('🕐 Часовой пояс проекта: ' + tz + ', сейчас там ' + fmt(new Date()));
+  if (isQuietNow_()) L.push('🌙 Сейчас ТИХИЕ ЧАСЫ (' + CONFIG.QUIET_HOURS.join(':00–') + ':00) — уведомления ждут утра');
+  L.push((CONFIG.TELEGRAM_BOT_TOKEN ? '✅' : '❌') + ' Токен бота ' + (CONFIG.TELEGRAM_BOT_TOKEN ? 'вставлен' : 'НЕ вставлен'));
+  L.push((props.getProperty('tgChat') ? '✅ Telegram подключён' : '❌ Telegram не подключён — запустите connectTelegram'));
+  const trig = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sortInbox').length;
+  L.push(trig ? '✅ Автосортировка включена' : '❌ Автосортировка ВЫКЛЮЧЕНА — запустите setup в файле Code');
+  const lastRun = Number(props.getProperty('lastRun') || 0);
+  L.push(lastRun ? '🔁 Последняя сортировка: ' + fmt(new Date(lastRun)) : '🔁 Сортировка ещё ни разу не запускалась');
+  const since = Number(props.getProperty('tgSince') || 0);
+  if (since) L.push('🔔 Уведомляю о письмах, пришедших после ' + fmt(new Date(since)));
+
+  // Что из важного пришло за 2 дня и почему о нём (не) сообщили
+  const label = CATEGORIES.important.label;
+  let sentIds = [];
+  try { sentIds = JSON.parse(props.getProperty('tgSent') || '[]'); } catch (e) {}
+  const recent = GmailApp.search('in:inbox newer_than:2d', 0, 100)
+    .filter(t => t.getLabels().some(l => l.getName() === label));
+  L.push('');
+  L.push('🐥 Важных писем за 2 дня: ' + recent.length);
+  recent.slice(0, 8).forEach(t => {
+    const msgs = t.getMessages(); const m = msgs[msgs.length - 1];
+    let why;
+    if (sentIds.indexOf(m.getId()) !== -1) why = 'уже отправлено в Telegram';
+    else if (m.getDate().getTime() < since) why = 'пришло до подключения бота';
+    else if (!m.isUnread()) why = 'вы его уже прочитали';
+    else why = 'ждёт отправки';
+    L.push('• ' + (t.getFirstMessageSubject() || '(без темы)').slice(0, 50) + ' — ' + why);
+  });
+  const unsorted = GmailApp.search(CONFIG.QUERY, 0, 50).length;
+  if (unsorted) L.push('\n⏳ Ещё не разложено писем: ' + unsorted + (unsorted >= 50 ? '+' : ''));
+
+  const text = L.join('\n');
+  Logger.log(text);
+  const chatId = props.getProperty('tgChat');
+  if (CONFIG.TELEGRAM_BOT_TOKEN && chatId) {
+    tgApi_('sendMessage', { chat_id: chatId, text: '🩺 Проверка связи\n\n' + text });
+  }
+}
+
 // Отключить уведомления в Telegram для этой почты.
 function disconnectTelegram() {
   PropertiesService.getUserProperties().deleteProperty('tgChat');
