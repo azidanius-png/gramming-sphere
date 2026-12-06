@@ -43,6 +43,28 @@
 - **Style:** `relentless low string ostinato, pounding war drums, dark male choir, brass swells, cello melody soaring above, rising tension into massive climax and abrupt cut, D minor, 80 bpm, instrumental`
 - **Exclude:** `pop, guitar, major key`
 
+## Версия 2: уходим от стереотипа
+Промпт A звучит шаблонно: слова `epic`, `cinematic`, `orchestral`, `choir`, `war drums` дают генератору усреднённый «трейлерный» звук.
+Что меняем:
+- убираем общие жанровые слова и описываем конкретные, редкие инструменты;
+- вместо большого оркестра — маленький состав, близкий звук, слышны дыхание и скрип смычка;
+- идею сериала (память стирается) переводим в звук: мелодия «портится», как старая плёнка;
+- кульминацию делаем через плотность и ритм, а не через громкость.
+
+### E. «Стёртая лента» — память и разрушение
+- **Style:** `intimate dark folk chamber piece, nyckelharpa and bowed cello duet, close-miked with breath and bow noise, detuned music box melody that slowly warps like old tape, sparse frame drum heartbeat, kulning herding call far away, cold, fragile, D minor, 62 bpm, instrumental`
+- **Exclude:** `epic, trailer, orchestra, choir, pop, synth, big drums`
+
+### F. «Древний род» — ритуал и кровь
+- **Style:** `ritual nordic folk, hardanger fiddle drone, low male throat singing, bowed lyre, hand drum and stomping feet, wooden percussion, raw and earthy, hypnotic repeating pattern growing denser, minor mode, 74 bpm, instrumental`
+- **Exclude:** `epic orchestra, cinematic, choir, pop, electronic`
+
+### G. «Пепел и свет» — модерн-классика
+- **Style:** `minimalist neoclassical, prepared piano with muted felt hammers, solo cello, long silences, granular reversed textures, sub bass pulse, distant bells, melancholic and restrained, builds through repetition not volume, 60 bpm, instrumental`
+- **Exclude:** `epic, trailer, choir, drums, orchestra, pop`
+
+Лучший результат может дать смесь: например, инструменты из E + приём «рост через повторение» из G.
+
 ## Как генерировать
 1. Сделать 6–10 версий промпта **A** и выбрать ту, где мелодия виолончели запоминается.
 2. Эту версию считать «эталоном». Версии B, C, D делать из неё через cover / remix, чтобы мелодия осталась той же.
