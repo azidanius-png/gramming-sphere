@@ -91,3 +91,27 @@
   [Outro]
   (soft humming, fading)
   ```
+
+### L3. Колыбельная a cappella — только голос, без инструментов
+- **Style:** `a cappella, solo female voice only, no instruments, gentle soft lullaby, humming and wordless singing, whisper-soft and soothing, slow rocking, intimate close recording, small room natural reverb, tender and calm`
+- **Exclude:** `instruments, harp, piano, guitar, strings, flute, whistle, drums, percussion, pad, synth, drone, bass, choir, backing vocals, orchestra, beat`
+- **Lyrics** (теги в квадратных скобках помогают удержать a cappella):
+  ```
+  [A cappella]
+  [Solo female voice, no instruments]
+
+  [Verse]
+  Mmm... mmm... ah...
+  Sleep now... sleep now...
+
+  [Chorus]
+  Hush... hush... my love,
+  If you forget, I will remember.
+  Hush... hush...
+
+  [Outro]
+  [Soft humming, fading]
+  Mmm...
+  ```
+
+Если генератор всё равно добавляет музыку: убрать из Style все жанровые слова (`celtic`, `fantasy`, `lullaby` тянут за собой арфу) и оставить только описание голоса; повторить `a cappella` в начале Style и в первой строке текста.
