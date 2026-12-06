@@ -64,3 +64,30 @@
 ## Совет
 Кельтские генерации часто уходят в весёлую танцевальную музыку (джиги, рилы) — поэтому `jig, reel, upbeat` всегда в Exclude.
 Лад `D dorian` — чуть светлее минора: печаль с надеждой, как раз для Лиры.
+
+## Колыбельная — нежный женский голос
+
+### L1. Колыбельная без слов — успокоение
+- **Style:** `dark fantasy medieval lullaby, gentle soft female voice humming and singing wordless, warm and soothing, slow rocking 6/8 rhythm, celtic harp and quiet low whistle, candlelight intimacy, tender and calm, 58 bpm, D dorian`
+- **Exclude:** `drums, choir, pop, upbeat, epic, cinematic, electronic, harsh, belting`
+
+### L2. Колыбельная со словами — Лира поёт спящему Каэлу
+- **Style:** `dark fantasy medieval lullaby, soft breathy female voice, close and intimate, celtic harp and gentle strings, slow rocking 6/8, soothing and tender with a hint of sadness, D dorian, 58 bpm`
+- **Exclude:** `drums, choir, pop, upbeat, epic, rap, electronic, belting`
+- **Lyrics:**
+  ```
+  [Verse]
+  Sleep now, the fire is low,
+  The wind has nowhere left to go.
+  Close your eyes, the night is long,
+  I'll keep you safe inside this song.
+
+  [Chorus]
+  Hush... hush... my love,
+  The stars are watching from above.
+  If you forget, I will remember,
+  Sleep now... sleep now...
+
+  [Outro]
+  (soft humming, fading)
+  ```
