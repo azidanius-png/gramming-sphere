@@ -65,6 +65,23 @@
 
 Лучший результат может дать смесь: например, инструменты из E + приём «рост через повторение» из G.
 
+## Версия 3: один инструмент
+Только один инструмент: ни аккомпанемента, ни барабанов, ни хора. Обязательно писать `unaccompanied` и `solo`, а в Exclude перечислять всё остальное.
+
+### H1. Соло-виолончель — голос Каэла
+- **Style:** `unaccompanied solo cello, single instrument only, slow mournful melody in D minor, deep vibrato, audible bow and breath, close intimate recording in a stone hall with natural reverb, long pauses between phrases, 60 bpm, instrumental`
+
+### H2. Соло-никельхарпа — память, старинная клятва
+- **Style:** `unaccompanied solo nyckelharpa, single instrument only, haunting nordic folk melody, sympathetic strings ringing, fragile and ancient, close recording, slow free tempo, D minor, instrumental`
+
+### H3. Соло-хардингфеле — северная тоска
+- **Style:** `unaccompanied solo hardanger fiddle, single instrument only, drone strings, ornamented lonely folk melody, cold wind atmosphere, slow, D minor, raw and intimate, instrumental`
+
+### H4. Соло-фортепиано — детство, Лира
+- **Style:** `unaccompanied solo felt piano, single instrument only, soft muted hammers, simple fragile lullaby melody, audible pedal and room noise, long silences, 66 bpm, D minor, instrumental`
+
+**Exclude (для всех H):** `orchestra, strings section, choir, vocals, drums, percussion, synth, pad, bass, accompaniment, epic, cinematic, trailer`
+
 ## Как генерировать
 1. Сделать 6–10 версий промпта **A** и выбрать ту, где мелодия виолончели запоминается.
 2. Эту версию считать «эталоном». Версии B, C, D делать из неё через cover / remix, чтобы мелодия осталась той же.
