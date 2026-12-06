@@ -29,6 +29,38 @@
 - **Style:** `celtic harp and solo fiddle duet, slow air, tender and bittersweet, melody slowly fading and becoming sparse, quiet soft bodhran heartbeat at the end, warm sunset turning cold, D dorian, 66 bpm, instrumental`
 - **Exclude:** `epic, cinematic, pop, upbeat, jig, reel, electronic`
 
+### C5. Детское пение без слов — клятва маленькой Лиры
+- **Style:** `sad celtic lullaby, solo child voice singing softly, wordless long sustained notes, pure innocent tone, gentle celtic harp and distant low whistle, slow drawn-out melody, sea wind, stone chapel reverb, heartbreaking and lonely, free tempo, D dorian`
+- **Exclude:** `adult vocals, choir, drums, pop, upbeat, jig, reel, electronic, epic, cinematic`
+
+### C6. Детская песня со словами — «Я всегда держу слово»
+- **Style:** `sad celtic lullaby, solo child voice, slow drawn-out singing, long held notes, celtic harp and soft uilleann pipes, sparse and intimate, nostalgic and sorrowful, D dorian, 60 bpm`
+- **Exclude:** `adult vocals, choir, drums, pop, upbeat, jig, reel, rap, electronic, epic`
+- **Lyrics:**
+  ```
+  [Intro]
+  (humming) Mmm... mmm...
+
+  [Verse]
+  Blue ribbon in my hair,
+  Tied by a boy who said he'd care.
+  If the dark should take his name,
+  I will call him back again.
+
+  [Chorus]
+  Oh-oh... I keep my word,
+  Oh-oh... I keep my word.
+  Wait for me by the sea,
+  Remember me...
+
+  [Outro]
+  (humming, fading) Mmm... mmm...
+  ```
+
+### C7. Детский голос + тагельхарпа — контраст: невинность и пепел
+- **Style:** `wordless solo child voice, slow sorrowful drawn-out notes, answered by a raw ancient bowed lyre with horsehair strings, faint low drone, cold wind, empty ruins, haunting memory, free tempo, D minor`
+- **Exclude:** `adult vocals, choir, drums, pop, upbeat, electronic, epic, cinematic`
+
 ## Совет
 Кельтские генерации часто уходят в весёлую танцевальную музыку (джиги, рилы) — поэтому `jig, reel, upbeat` всегда в Exclude.
 Лад `D dorian` — чуть светлее минора: печаль с надеждой, как раз для Лиры.
