@@ -80,7 +80,15 @@
 ### H4. Соло-фортепиано — детство, Лира
 - **Style:** `unaccompanied solo felt piano, single instrument only, soft muted hammers, simple fragile lullaby melody, audible pedal and room noise, long silences, 66 bpm, D minor, instrumental`
 
-**Exclude (для всех H):** `orchestra, strings section, choir, vocals, drums, percussion, synth, pad, bass, accompaniment, epic, cinematic, trailer`
+### H5. Соло-тагельхарпа — одиночество, пепел, пустая земля
+Древняя скандинавская смычковая лира с конскими струнами. Сухой, хриплый, «ветреный» звук и постоянный гул открытой струны.
+- **Style:** `unaccompanied solo tagelharpa, single instrument only, ancient scandinavian bowed lyre with horsehair strings, raw breathy tone, constant open string drone, slow lonely melody, cold wind in empty hills, intimate close recording, long silences, D minor, instrumental`
+
+### H6. Тагельхарпа + тихий низкий гул — для сцен в сожжённой столице
+- **Style:** `solo tagelharpa melody over a faint low drone, ancient nordic lament, dry horsehair bow noise, distant wind, sparse and desolate, ashen ruined kingdom, slow free tempo, D minor, instrumental`
+- **Exclude:** `orchestra, choir, vocals, drums, synth lead, epic, cinematic, trailer`
+
+**Exclude (для H1–H5):** `orchestra, strings section, choir, vocals, drums, percussion, synth, pad, bass, accompaniment, epic, cinematic, trailer`
 
 ## Как генерировать
 1. Сделать 6–10 версий промпта **A** и выбрать ту, где мелодия виолончели запоминается.
